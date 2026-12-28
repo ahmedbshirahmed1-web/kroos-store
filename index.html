@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>KROOS STORE</title>
+<style>
+:root{--card:#121016;--line:#2a2430;--mut:#a79eb0;--g:linear-gradient(120deg,#ff2d87,#ff8a1f)}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#000;color:#fff;font-family:system-ui,"Segoe UI",Tahoma,sans-serif;min-height:100vh}
+main{max-width:480px;margin:auto;padding:calc(16px + env(safe-area-inset-top)) 16px 110px}
+.screen{display:none}.screen.on{display:block}
+.logo{text-align:center;font:italic 900 34px/1.2 "Arial Black",system-ui,sans-serif;background:var(--g);-webkit-background-clip:text;background-clip:text;color:transparent;direction:ltr;padding:8px}
+h2{font-size:22px;margin:8px 0 16px}h3{font-size:18px;margin:24px 0 12px}
+input,select{width:100%;background:var(--card);border:1px solid var(--line);color:#fff;border-radius:14px;padding:14px;font:inherit;margin:6px 0}
+button{font:inherit;cursor:pointer;border:0;color:#fff;background:var(--g);border-radius:14px;padding:12px 18px;font-weight:800;text-shadow:0 1px 3px #0007}
+button:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.big button{min-height:92px;font-size:18px;border-radius:22px}
+.big button:first-child{grid-column:1/-1;min-height:120px;font-size:26px}
+.list{display:grid;gap:12px}
+.item{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px}
+.item b{display:block;font-size:17px}.item small{display:block;color:var(--mut)}
+.price{display:block;color:#ff8a4d;font-weight:800;margin-top:4px}
+.item button{min-width:96px;min-height:50px}
+.acc{flex-direction:column;align-items:stretch}
+.pic{height:150px;border-radius:14px;background:var(--g);display:grid;place-items:center;font-size:52px;overflow:hidden}
+.pic img{width:100%;height:100%;object-fit:cover}
+nav{position:fixed;bottom:0;left:0;right:0;background:#0d0b10;border-top:1px solid var(--line);display:flex;justify-content:center;padding:8px 8px calc(8px + env(safe-area-inset-bottom));z-index:5}
+nav button{flex:1;max-width:116px;background:none;color:var(--mut);font-size:13px;padding:8px 2px}
+nav button span{display:block;font-size:22px}
+nav button.on{background:var(--g);color:#fff}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:10;align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:var(--card);border-radius:26px 26px 0 0;border-top:3px solid #ff4d6d;padding:20px 16px calc(24px + env(safe-area-inset-bottom))}
+.sheet button{width:100%;margin-top:10px;min-height:52px}
+.ghost{background:#26212c}
+.row{border:1px solid var(--line);border-radius:14px;padding:10px;margin:10px 0}
+.row button{min-height:40px;padding:8px}
+#gear{display:block;margin:28px auto 0;background:none;opacity:.2;font-size:18px}
+.empty{color:var(--mut);text-align:center;padding:20px}
+</style>
+</head>
+<body>
+<main>
+<section class="screen on" id="home">
+  <div class="logo">KROOS STORE</div>
+  <input id="q" type="search" placeholder="ابحث عن عرض..." aria-label="بحث">
+  <div id="results" class="list"></div>
+  <div id="homeBody">
+    <div class="big">
+      <button onclick="go('ff')">💎 فري فاير</button>
+      <button onclick="go('coins')">🪙 شحن العملات</button>
+      <button onclick="go('accounts','usdtT')">💵 USDT</button>
+      <button onclick="go('mem')">👑 العضويات</button>
+      <button onclick="go('accounts','accT')">🎮 الحسابات</button>
+    </div>
+    <h3>🔥 عروض اليوم</h3>
+    <div class="list" data-s="of"></div>
+    <button id="gear" aria-label="لوحة التحكم" onclick="login()">⚙</button>
+  </div>
+</section>
+<section class="screen" id="ff"><h2>شحن فري فاير بالـ ID</h2><div class="list" data-s="ff"></div></section>
+<section class="screen" id="coins"><h2>شحن عملات تيك توك</h2><div class="list" data-s="tt"></div></section>
+<section class="screen" id="mem"><h2>العضويات والاشتراكات</h2><div class="list" data-s="mem"></div></section>
+<section class="screen" id="accounts">
+  <h2 id="usdtT">USDT</h2><div class="list" data-s="usdt"></div>
+  <h3 id="accT">حسابات للبيع</h3><div class="list"><div class="list" data-s="af"></div><div class="list" data-s="at"></div></div>
+</section>
+</main>
+
+<nav>
+  <button data-go="home" class="on" onclick="go('home')"><span>🏠</span>الرئيسية</button>
+  <button data-go="ff" onclick="go('ff')"><span>💎</span>فري فاير</button>
+  <button data-go="coins" onclick="go('coins')"><span>🪙</span>العملات</button>
+  <button data-go="accounts" onclick="go('accounts')"><span>🎮</span>الحسابات</button>
+</nav>
+
+<div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
+
+<script type="application/json" id="data">
+{"ik":"","pay":[{"m":"بنكك","no":"9104634","name":"فدوي محمد"},{"m":"ماي كاشي","no":"400383736","name":"احمد بشير احمد"}],
+"items":[
+{"id":1,"s":"of","n":"عرض 520 جوهرة","p":"9000 ج.س"},
+{"id":2,"s":"of","n":"عرض 1060 جوهرة","p":"17500 ج.س"},
+{"id":3,"s":"of","n":"عرض العضوية الأسبوعية","p":"4500 ج.س"},
+{"id":4,"s":"ff","n":"100 جوهرة","p":"2000 ج.س"},
+{"id":5,"s":"ff","n":"310 جوهرة","p":"5800 ج.س"},
+{"id":6,"s":"ff","n":"520 جوهرة","p":"9500 ج.س"},
+{"id":7,"s":"ff","n":"1060 جوهرة","p":"18500 ج.س"},
+{"id":8,"s":"ff","n":"2180 جوهرة","p":"36000 ج.س"},
+{"id":9,"s":"tt","n":"100 عملة","p":"3000 ج.س"},
+{"id":10,"s":"tt","n":"1000 عملة","p":"28000 ج.س"},
+{"id":11,"s":"tt","n":"5000 عملة","p":"135000 ج.س"},
+{"id":12,"s":"tt","n":"10000 عملة","p":"265000 ج.س"},
+{"id":13,"s":"mem","n":"عضوية أسبوعية فري فاير","p":"5000 ج.س"},
+{"id":14,"s":"mem","n":"عضوية شهرية فري فاير","p":"20000 ج.س"},
+{"id":15,"s":"mem","n":"عضوية تيك توك","p":"15000 ج.س"},
+{"id":16,"s":"usdt","n":"10$ USDT","p":"35000 ج.س"},
+{"id":17,"s":"usdt","n":"20$ USDT","p":"70000 ج.س"},
+{"id":18,"s":"usdt","n":"50$ USDT","p":"175000 ج.س"},
+{"id":19,"s":"usdt","n":"100$ USDT","p":"350000 ج.س"},
+{"id":20,"s":"af","n":"حساب فري فاير","x":"المستوى 65","p":"60000 ج.س"},
+{"id":21,"s":"at","n":"حساب تيك توك","x":"10,000 متابع","p":"80000 ج.س"}
+]}
+</script>
+
+<script>
+const PHONE='249919305329',PASS='1234',KEY='kroos_v1';
+const SEC={of:'عروض اليوم (فري فاير)',ff:'فري فاير',tt:'عملات تيك توك',mem:'العضويات',usdt:'USDT',af:'حسابات فري فاير',at:'حسابات تيك توك'};
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const base=$('#data').textContent.trim();
+let {items,pay,ik=''}=JSON.parse(base);
+try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.base===base){items=v.items;pay=v.pay;ik=v.ik||''}}catch(e){}
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+function card(i){
+  const acc=i.s==='af'||i.s==='at';
+  const pic=acc?`<div class="pic">${i.img?`<img src="${esc(i.img)}" alt="صورة الحساب">`:(i.s==='af'?'🔥':'🎵')}</div>`:'';
+  return `<article class="item ${acc?'acc':''}">${pic}<div><b>${esc(i.n)}</b>${i.x?`<small>${esc(i.x)}</small>`:''}<span class="price">${esc(i.p)}</span></div><button onclick="order(${i.id})">اطلب</button></article>`;
+}
+function render(){
+  $$('[data-s]').forEach(el=>el.innerHTML=items.filter(i=>i.s===el.dataset.s).map(card).join(''));
+  search();
+}
+function search(){
+  const q=$('#q').value.trim().toLowerCase();
+  $('#homeBody').hidden=!!q;
+  const found=q?items.filter(i=>(i.n+' '+SEC[i.s]+' '+(i.x||'')).toLowerCase().includes(q)):[];
+  $('#results').innerHTML=q?(found.map(card).join('')||'<p class="empty">ما لقينا عرض بالاسم ده، جرب كلمة تانية</p>'):'';
+}
+$('#q').oninput=search;
+
+function go(id,anchor){
+  $$('.screen').forEach(s=>s.classList.toggle('on',s.id===id));
+  $$('nav button').forEach(b=>b.classList.toggle('on',b.dataset.go===id));
+  scrollTo(0,0);
+  if(anchor)document.getElementById(anchor).scrollIntoView();
+}
+function open_(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
+function close_(){$('#modal').classList.remove('on');$('#sheet').innerHTML=''}
+$('#modal').onclick=e=>{if(e.target.id==='modal')close_()};
+
+function order(id){
+  const i=items.find(x=>x.id===id);
+  const label=i.s==='usdt'?'ID أو عنوان محفظتك (مع اسم الشبكة)':'الـ ID بتاعك';
+  open_(`<h2>${esc(i.n)}</h2><span class="price">${esc(i.p)}</span><label>${label}<input id="uid" dir="ltr" autocomplete="off"></label>${pay.map((a,n)=>`<div class="row"><b>${esc(a.m)}</b><div>رقم الحساب: <bdi>${esc(a.no)}</bdi></div><div>الاسم: ${esc(a.name)}</div><button class="ghost" onclick="copyNo(this,${n})">نسخ رقم الحساب</button></div>`).join('')}<label>دفعت عبر<select id="pm">${pay.map((a,n)=>`<option value="${n}">${esc(a.m)}</option>`).join('')}</select></label><label>ارفع إشعار الدفع<input id="rcpt" type="file" accept="image/*" onchange="preview()"></label><img id="prev" alt="صورة الإشعار" hidden style="max-width:100%;max-height:220px;border-radius:14px"><small id="err" role="alert"></small><button id="ok" onclick="send(${id})">تأكيد واتساب</button>${ik?'':`<p><small>١. دوس "تأكيد واتساب" لإرسال الطلب. ٢. في المحادثة أرفق صورة الإشعار.</small></p><button class="ghost" onclick="shareRcpt(${id})">مشاركة الإشعار مع الطلب</button><p><small>في المشاركة اختار واتساب ثم محادثة <bdi>+${PHONE}</bdi></small></p>`}<button class="ghost" onclick="close_()">إلغاء</button>`);
+  $('#uid').focus();
+}
+function copyNo(b,n){
+  const fail=()=>b.textContent='انسخ الرقم يدوياً';
+  if(!navigator.clipboard)return fail();
+  navigator.clipboard.writeText(pay[n].no).then(()=>b.textContent='تم النسخ ✓',fail);
+}
+function preview(){
+  const f=$('#rcpt').files[0],p=$('#prev');
+  p.hidden=!f;
+  if(f)p.src=URL.createObjectURL(f);
+}
+function orderText(id){
+  const i=items.find(x=>x.id===id),uid=$('#uid').value.trim(),f=$('#rcpt').files[0];
+  if(!uid){$('#err').textContent='اكتب الـ ID أول';return}
+  if(!f){$('#err').textContent='ارفع صورة إشعار الدفع أول';return}
+  return `طلب جديد من KROOS STORE\nالقسم: ${SEC[i.s]}\nالعرض: ${i.n}${i.x?' - '+i.x:''}\nالسعر: ${i.p}\nID: ${uid}\nطريقة الدفع: ${pay[$('#pm').value].m}`;
+}
+let failed=false;
+async function send(id){
+  let t=orderText(id);
+  if(!t)return;
+  const wa=x=>`https://wa.me/${PHONE}?text=${encodeURIComponent(x)}`;
+  if(!ik||failed){
+    const url=wa(t+'\nسأرفق صورة إشعار الدفع هنا 📎');
+    if(!window.open(url,'_blank'))location.href=url;
+    return;
+  }
+  const btn=$('#ok'),err=$('#err');
+  btn.disabled=true;btn.textContent='جاري رفع الإشعار...';err.textContent='';
+  try{
+    const body=new FormData();
+    body.append('image',$('#rcpt').files[0]);
+    const r=await fetch(`https://api.imgbb.com/1/upload?expiration=15552000&key=${encodeURIComponent(ik)}`,{method:'POST',body});
+    const j=await r.json();
+    if(!j.success)throw 0;
+    if(!btn.isConnected)return;
+    const a=document.createElement('a');
+    a.href=wa(t+'\nإشعار الدفع: '+j.data.url);a.target='_blank';
+    a.textContent='تم رفع الإشعار ✓ دوس هنا وأرسل الطلب';
+    a.style.cssText='display:block;text-align:center;margin-top:10px;padding:16px;border-radius:14px;background:var(--g);color:#fff;font-weight:800;text-decoration:none';
+    btn.replaceWith(a);
+  }catch(e){
+    failed=true;
+    btn.disabled=false;btn.textContent='تأكيد واتساب';
+    err.textContent='رفع الإشعار فشل. دوس تأكيد تاني وأرفق الصورة في المحادثة بنفسك';
+  }
+}
+function shareRcpt(id){
+  const text=orderText(id);
+  if(!text)return;
+  const files=[$('#rcpt').files[0]];
+  const no=()=>$('#err').textContent='المشاركة ما شغالة هنا، دوس "تأكيد واتساب" وأرفق الصورة في المحادثة';
+  if(!navigator.canShare||!navigator.canShare({files}))return no();
+  navigator.share({files,text}).catch(e=>{if(e.name!=='AbortError')no()});
+}
+
+function login(){
+  open_(`<h2>لوحة التحكم</h2><input id="pw" type="password" inputmode="numeric" placeholder="كلمة السر"><small id="err" role="alert"></small><button onclick="$('#pw').value===PASS?admin():$('#err').textContent='كلمة السر غلط'">دخول</button><button class="ghost" onclick="close_()">إلغاء</button>`);
+}
+function save(){
+  render();
+  try{localStorage.setItem(KEY,JSON.stringify({base,items,pay,ik}))}catch(e){alert('مساحة الحفظ امتلت، استخدم صور أصغر أو حمل النسخة المحدثة')}
+}
+function admin(sec='of'){
+  const acc=sec==='af'||sec==='at';
+  const rows=items.filter(i=>i.s===sec).map(i=>`<div class="row">
+    <input aria-label="الاسم" value="${esc(i.n)}" onchange="edit(${i.id},'n',this.value)">
+    <input aria-label="السعر" value="${esc(i.p)}" onchange="edit(${i.id},'p',this.value)">
+    ${acc?`<input aria-label="التفاصيل" placeholder="المستوى أو عدد المتابعين" value="${esc(i.x)}" onchange="edit(${i.id},'x',this.value)"><label>صورة الحساب<input type="file" accept="image/*" onchange="photo(${i.id},this.files[0])"></label>`:''}
+    <button class="ghost" onclick="del(${i.id},'${sec}')">حذف</button></div>`).join('');
+  open_(`<h2>لوحة التحكم</h2><select aria-label="القسم" onchange="admin(this.value)">${Object.entries(SEC).map(([k,v])=>`<option value="${k}" ${k===sec?'selected':''}>${v}</option>`).join('')}</select><label>مفتاح imgbb (لرفع الإشعارات)<input dir="ltr" value="${esc(ik)}" onchange="ik=this.value.trim();save()"></label>${pay.map((a,n)=>`<div class="row"><b>حساب الدفع ${n+1}</b>${[['m','طريقة الدفع'],['no','رقم الحساب'],['name','اسم صاحب الحساب']].map(([k,l])=>`<label>${l}<input value="${esc(a[k])}" onchange="pay[${n}].${k}=this.value;save()"></label>`).join('')}</div>`).join('')}${rows||'<p class="empty">القسم فاضي، أضف أول عرض</p>'}
+  <button onclick="add('${sec}')">＋ إضافة عرض</button><button onclick="exportFile()">⬇ تحميل النسخة المحدثة</button><button class="ghost" onclick="close_()">إغلاق</button>`);
+}
+function edit(id,k,v){items.find(i=>i.id===id)[k]=v;save()}
+function add(s){items.push({id:Date.now(),s,n:'عرض جديد',p:'0 ج.س',x:''});save();admin(s)}
+function del(id,s){items=items.filter(i=>i.id!==id);save();admin(s)}
+function photo(id,file){
+  if(!file)return;
+  const img=new Image(),url=URL.createObjectURL(file);
+  img.onload=()=>{
+    const c=document.createElement('canvas'),r=Math.min(1,600/img.width);
+    c.width=img.width*r;c.height=img.height*r;
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+    edit(id,'img',c.toDataURL('image/jpeg',.75));
+    URL.revokeObjectURL(url);
+  };
+  img.src=url;
+}
+function exportFile(){
+  const doc=document.documentElement.cloneNode(true);
+  doc.querySelector('#data').textContent=JSON.stringify({ik,pay,items}).replace(/</g,'\\u003c');
+  doc.querySelector('#modal').classList.remove('on');
+  doc.querySelector('#sheet').innerHTML='';
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+doc.outerHTML],{type:'text/html'}));
+  a.download='kroos.html';a.click();
+}
+render();
+</script>
+</body>
+</html>
