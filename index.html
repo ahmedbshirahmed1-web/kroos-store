@@ -106,13 +106,28 @@ nav button.on{background:var(--g);color:#fff}
 ]}
 </script>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 <script>
-const PHONE='249919305329',PASS='1234',KEY='kroos_v1';
+const PHONE='249919305329',ADMIN='8xmNydaY4PPJinOjEq7O41vVoVx1';
 const SEC={of:'عروض اليوم (فري فاير)',ff:'فري فاير',tt:'عملات تيك توك',mem:'العضويات',usdt:'USDT',af:'حسابات فري فاير',at:'حسابات تيك توك'};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
-const base=$('#data').textContent.trim();
-let {items,pay,ik=''}=JSON.parse(base);
-try{const v=JSON.parse(localStorage.getItem(KEY));if(v&&v.base===base){items=v.items;pay=v.pay;ik=v.ik||''}}catch(e){}
+let {items,pay,ik=''}=JSON.parse($('#data').textContent);
+let auth,ref;
+function apply(d){items=d.items;pay=d.pay;ik=d.ik||'';render()}
+try{
+  firebase.initializeApp({
+    apiKey:"AIzaSyCj0m6aKmgJJuGHCTohg_UrdqlIbCPbP1g",
+    authDomain:"kroos-store.firebaseapp.com",
+    projectId:"kroos-store",
+    storageBucket:"kroos-store.firebasestorage.app",
+    messagingSenderId:"1077313344242",
+    appId:"1:1077313344242:web:3842d605488ff26934366b"
+  });
+  auth=firebase.auth();
+  ref=firebase.firestore().doc('store/data');
+}catch(e){console.error(e)}
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function card(i){
@@ -204,11 +219,30 @@ function shareRcpt(id){
 }
 
 function login(){
-  open_(`<h2>لوحة التحكم</h2><input id="pw" type="password" inputmode="numeric" placeholder="كلمة السر"><small id="err" role="alert"></small><button onclick="$('#pw').value===PASS?admin():$('#err').textContent='كلمة السر غلط'">دخول</button><button class="ghost" onclick="close_()">إلغاء</button>`);
+  if(auth&&auth.currentUser&&auth.currentUser.uid===ADMIN)return enter();
+  open_(`<h2>لوحة التحكم</h2><input id="em" type="email" dir="ltr" placeholder="الإيميل"><input id="pw" type="password" dir="ltr" placeholder="كلمة السر"><small id="err" role="alert"></small><button onclick="signIn()">دخول</button><button class="ghost" onclick="close_()">إلغاء</button>`);
 }
+async function signIn(){
+  const err=$('#err');
+  if(!auth){err.textContent='الاتصال بـ Firebase ما شغال، حدّث الصفحة';return}
+  err.textContent='جاري الدخول...';
+  try{
+    const c=await auth.signInWithEmailAndPassword($('#em').value.trim(),$('#pw').value);
+    if(c.user.uid!==ADMIN){await auth.signOut();err.textContent='الحساب ده ما عنده صلاحية';return}
+    await enter();
+  }catch(e){err.textContent='الدخول فشل: '+(e.code||e.message)}
+}
+async function enter(){
+  try{
+    const d=await ref.get({source:'server'});
+    if(d.exists)apply(d.data());else await ref.set({ik,pay,items});
+    admin();
+  }catch(e){alert('ما قدرنا نحمّل البيانات: '+(e.code||e.message))}
+}
+function logout(){auth.signOut();close_()}
 function save(){
   render();
-  try{localStorage.setItem(KEY,JSON.stringify({base,items,pay,ik}))}catch(e){alert('مساحة الحفظ امتلت، استخدم صور أصغر أو حمل النسخة المحدثة')}
+  ref.set({ik,pay,items}).catch(e=>alert('الحفظ فشل: '+(e.code||e.message)+'\nلو أضفت صور، استخدم صور أقل'));
 }
 function admin(sec='of'){
   const acc=sec==='af'||sec==='at';
@@ -218,9 +252,9 @@ function admin(sec='of'){
     ${acc?`<input aria-label="التفاصيل" placeholder="المستوى أو عدد المتابعين" value="${esc(i.x)}" onchange="edit(${i.id},'x',this.value)"><label>صورة الحساب<input type="file" accept="image/*" onchange="photo(${i.id},this.files[0])"></label>`:''}
     <button class="ghost" onclick="del(${i.id},'${sec}')">حذف</button></div>`).join('');
   open_(`<h2>لوحة التحكم</h2><select aria-label="القسم" onchange="admin(this.value)">${Object.entries(SEC).map(([k,v])=>`<option value="${k}" ${k===sec?'selected':''}>${v}</option>`).join('')}</select><label>مفتاح imgbb (لرفع الإشعارات)<input dir="ltr" value="${esc(ik)}" onchange="ik=this.value.trim();save()"></label>${pay.map((a,n)=>`<div class="row"><b>حساب الدفع ${n+1}</b>${[['m','طريقة الدفع'],['no','رقم الحساب'],['name','اسم صاحب الحساب']].map(([k,l])=>`<label>${l}<input value="${esc(a[k])}" onchange="pay[${n}].${k}=this.value;save()"></label>`).join('')}</div>`).join('')}${rows||'<p class="empty">القسم فاضي، أضف أول عرض</p>'}
-  <button onclick="add('${sec}')">＋ إضافة عرض</button><button onclick="exportFile()">⬇ تحميل النسخة المحدثة</button><button class="ghost" onclick="close_()">إغلاق</button>`);
+  <button onclick="add('${sec}')">＋ إضافة عرض</button><button class="ghost" onclick="logout()">تسجيل خروج</button><button class="ghost" onclick="close_()">إغلاق</button>`);
 }
-function edit(id,k,v){items.find(i=>i.id===id)[k]=v;save()}
+function edit(id,k,v){const i=items.find(x=>x.id===id);if(i){i[k]=v;save()}}
 function add(s){items.push({id:Date.now(),s,n:'عرض جديد',p:'0 ج.س',x:''});save();admin(s)}
 function del(id,s){items=items.filter(i=>i.id!==id);save();admin(s)}
 function photo(id,file){
@@ -235,17 +269,8 @@ function photo(id,file){
   };
   img.src=url;
 }
-function exportFile(){
-  const doc=document.documentElement.cloneNode(true);
-  doc.querySelector('#data').textContent=JSON.stringify({ik,pay,items}).replace(/</g,'\\u003c');
-  doc.querySelector('#modal').classList.remove('on');
-  doc.querySelector('#sheet').innerHTML='';
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob(['<!DOCTYPE html>\n'+doc.outerHTML],{type:'text/html'}));
-  a.download='kroos.html';a.click();
-}
 render();
+if(ref)ref.onSnapshot(d=>{if(d.exists)apply(d.data())},e=>console.error(e));
 </script>
 </body>
 </html>
-<link rel="manifest" href="/manifest.json">
