@@ -53,7 +53,7 @@ nav button.on{background:var(--g);color:#fff}
     <div class="big">
       <button onclick="go('ff')">💎 فري فاير</button>
       <button onclick="go('coins')">🪙 شحن العملات</button>
-      <button onclick="go('accounts','usdtT')">💵 USDT</button>
+      <button onclick="go('usdt')">💵 USDT</button>
       <button onclick="go('mem')">👑 العضويات</button>
       <button onclick="go('accounts','accT')">🎮 الحسابات</button>
     </div>
@@ -65,10 +65,11 @@ nav button.on{background:var(--g);color:#fff}
 <section class="screen" id="ff"><h2>شحن فري فاير بالـ ID</h2><div class="list" data-s="ff"></div></section>
 <section class="screen" id="coins"><h2>شحن عملات تيك توك</h2><div class="list" data-s="tt"></div></section>
 <section class="screen" id="mem"><h2>العضويات والاشتراكات</h2><div class="list" data-s="mem"></div></section>
+<section class="screen" id="usdt"><h2>USDT</h2><div class="list" data-s="usdt"></div></section>
 <section class="screen" id="accounts">
-  <h2 id="usdtT">USDT</h2><div class="list" data-s="usdt"></div>
-  <h3 id="accT">حسابات معروضة</h3><div class="list" data-s="af"></div>
+  <h2 id="accT">حسابات للبيع</h2><div class="list" data-s="af"></div>
 </section>
+<section class="screen" id="me"><h2>حسابي</h2><div id="meBox"></div></section>
 </main>
 
 <nav>
@@ -76,6 +77,7 @@ nav button.on{background:var(--g);color:#fff}
   <button data-go="ff" onclick="go('ff')"><span>💎</span>فري فاير</button>
   <button data-go="coins" onclick="go('coins')"><span>🪙</span>العملات</button>
   <button data-go="accounts" onclick="go('accounts')"><span>🎮</span>الحسابات</button>
+  <button data-go="me" onclick="go('me')"><span>👤</span>حسابي</button>
 </nav>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
@@ -130,7 +132,7 @@ try{
   auth=firebase.auth();
   ref=firebase.firestore().doc('store/data');
 }catch(e){console.error(e)}
-SEC.af=SEC.at='حسابات معروضة';
+SEC.af=SEC.at='حسابات للبيع';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function card(i){
@@ -155,7 +157,7 @@ function setQty(v,typing){
 function render(){
   $$('[data-s]').forEach(el=>{
     const k=el.dataset.s;
-    el.innerHTML=k==='usdt'?calc():items.filter(i=>i.s===k||(k==='af'&&i.s==='at')).map(card).join('')||(k==='of'?'<p class="empty">لا توجد عروض اليوم</p>':'');
+    el.innerHTML=k==='usdt'?calc():items.filter(i=>i.s===k||(k==='af'&&i.s==='at')).map(card).join('')||(k==='of'?'<p style="padding:18px;border-radius:14px;background:var(--g);text-align:center;font-weight:800">لا تتوفر عروض الآن</p>':'');
   });
   search();
 }
@@ -177,11 +179,11 @@ function open_(html){$('#sheet').innerHTML=html;$('#modal').classList.add('on')}
 function close_(){$('#modal').classList.remove('on');$('#sheet').innerHTML=''}
 $('#modal').onclick=e=>{if(e.target.id==='modal')close_()};
 
+const needsId=i=>i.s==='ff'||i.s==='of'||(i.s==='mem'&&i.n.includes('فاير'));
 function order(id){
   const i=id===0?usdtItem():items.find(x=>x.id===id);
-  const label=i.s==='usdt'?'ID أو عنوان محفظتك (مع اسم الشبكة)':'الـ ID بتاعك';
-  open_(`<h2>${esc(i.n)}</h2><span class="price">${esc(i.p)}</span><label>${label}<input id="uid" dir="ltr" autocomplete="off"></label>${pay.map((a,n)=>`<div class="row"><b>${esc(a.m)}</b><div>رقم الحساب: <bdi>${esc(a.no)}</bdi></div><div>الاسم: ${esc(a.name)}</div><button class="ghost" onclick="copyNo(this,${n})">نسخ رقم الحساب</button></div>`).join('')}<label>دفعت عبر<select id="pm">${pay.map((a,n)=>`<option value="${n}">${esc(a.m)}</option>`).join('')}</select></label><label>ارفع إشعار الدفع<input id="rcpt" type="file" accept="image/*" onchange="preview()"></label><img id="prev" alt="صورة الإشعار" hidden style="max-width:100%;max-height:220px;border-radius:14px"><small id="err" role="alert"></small><button id="ok" onclick="send(${id})">تأكيد واتساب</button>${ik?'':`<p><small>١. دوس "تأكيد واتساب" لإرسال الطلب. ٢. في المحادثة أرفق صورة الإشعار.</small></p><button class="ghost" onclick="shareRcpt(${id})">مشاركة الإشعار مع الطلب</button><p><small>في المشاركة اختار واتساب ثم محادثة <bdi>+${PHONE}</bdi></small></p>`}<button class="ghost" onclick="close_()">إلغاء</button>`);
-  $('#uid').focus();
+  open_(`<h2>${esc(i.n)}</h2><span class="price">${esc(i.p)}</span>${needsId(i)?'<label>الـ ID بتاعك<input id="uid" dir="ltr" autocomplete="off"></label>':''}${pay.map((a,n)=>`<div class="row"><b>${esc(a.m)}</b><div>رقم الحساب: <bdi>${esc(a.no)}</bdi></div><div>الاسم: ${esc(a.name)}</div><button class="ghost" onclick="copyNo(this,${n})">نسخ رقم الحساب</button></div>`).join('')}<label>دفعت عبر<select id="pm">${pay.map((a,n)=>`<option value="${n}">${esc(a.m)}</option>`).join('')}</select></label><label>ارفع إشعار الدفع<input id="rcpt" type="file" accept="image/*" onchange="preview()"></label><img id="prev" alt="صورة الإشعار" hidden style="max-width:100%;max-height:220px;border-radius:14px"><small id="err" role="alert"></small><button id="ok" onclick="send(${id})">تأكيد واتساب</button>${ik?'':`<p><small>١. دوس "تأكيد واتساب" لإرسال الطلب. ٢. في المحادثة أرفق صورة الإشعار.</small></p><button class="ghost" onclick="shareRcpt(${id})">مشاركة الإشعار مع الطلب</button><p><small>في المشاركة اختار واتساب ثم محادثة <bdi>+${PHONE}</bdi></small></p>`}<button class="ghost" onclick="close_()">إلغاء</button>`);
+  $('#uid')?.focus();
 }
 function copyNo(b,n){
   const fail=()=>b.textContent='انسخ الرقم يدوياً';
@@ -194,10 +196,10 @@ function preview(){
   if(f)p.src=URL.createObjectURL(f);
 }
 function orderText(id){
-  const i=id===0?usdtItem():items.find(x=>x.id===id),uid=$('#uid').value.trim(),f=$('#rcpt').files[0];
-  if(!uid){$('#err').textContent='اكتب الـ ID أول';return}
+  const i=id===0?usdtItem():items.find(x=>x.id===id),uid=$('#uid')?.value.trim()||'',f=$('#rcpt').files[0];
+  if(needsId(i)&&!uid){$('#err').textContent='اكتب الـ ID أول';return}
   if(!f){$('#err').textContent='ارفع صورة إشعار الدفع أول';return}
-  return `طلب جديد من KROOS STORE\nالقسم: ${SEC[i.s]}\nالعرض: ${i.n}${i.x?' - '+i.x:''}\nالسعر: ${i.p}\nID: ${uid}\nطريقة الدفع: ${pay[$('#pm').value].m}`;
+  return `طلب جديد من KROOS STORE\nالقسم: ${SEC[i.s]}\nالعرض: ${i.n}${i.x?' - '+i.x:''}\nالسعر: ${i.p}${uid?'\nID: '+uid:''}\nطريقة الدفع: ${pay[$('#pm').value].m}`;
 }
 let failed=false;
 async function send(id){
@@ -303,7 +305,12 @@ function photo(id,file){
   img.src=url;
 }
 render();
+function showMe(u){
+  $('#meBox').innerHTML=u?`<div class="row"><b>${esc(u.displayName||'')}</b><div><bdi>${esc(u.email)}</bdi></div></div><button class="ghost" style="width:100%" onclick="if(confirm('تسجيل خروج؟'))auth.signOut()">تسجيل خروج</button>`:'<p class="empty">سجل الدخول عشان يظهر حسابك</p><button style="width:100%" onclick="gsign()">سجل الدخول بحساب Google</button>';
+}
+showMe(null);
 if(auth)auth.onAuthStateChanged(u=>{
+  showMe(u);
   const me=u&&u.uid!==ADMIN;
   $('#gbtn').textContent=me?'مرحباً '+(u.displayName||u.email)+' · خروج':'تسجيل الدخول بحساب Google';
   if(me)firebase.firestore().doc('users/'+u.uid).set({name:u.displayName||'',email:u.email||'',at:Date.now()},{merge:true}).catch(e=>console.error(e));
