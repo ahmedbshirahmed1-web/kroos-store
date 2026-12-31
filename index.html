@@ -46,7 +46,8 @@ nav button.on{background:var(--g);color:#fff}
 <main>
 <section class="screen on" id="home">
   <div class="logo">KROOS STORE</div>
-  <input id="q" type="search" placeholder="ابحث عن عرض..." aria-label="بحث">
+  <button id="gbtn" class="ghost" style="width:100%" onclick="gsign()">تسجيل الدخول بحساب Google</button>
+    <input id="q" type="search" placeholder="ابحث عن عرض..." aria-label="بحث">
   <div id="results" class="list"></div>
   <div id="homeBody">
     <div class="big">
@@ -66,7 +67,7 @@ nav button.on{background:var(--g);color:#fff}
 <section class="screen" id="mem"><h2>العضويات والاشتراكات</h2><div class="list" data-s="mem"></div></section>
 <section class="screen" id="accounts">
   <h2 id="usdtT">USDT</h2><div class="list" data-s="usdt"></div>
-  <h3 id="accT">حسابات للبيع</h3><div class="list"><div class="list" data-s="af"></div><div class="list" data-s="at"></div></div>
+  <h3 id="accT">حسابات معروضة</h3><div class="list" data-s="af"></div>
 </section>
 </main>
 
@@ -114,8 +115,9 @@ const PHONE='249919305329',ADMIN='8xmNydaY4PPJinOjEq7O41vVoVx1';
 const SEC={of:'عروض اليوم (فري فاير)',ff:'فري فاير',tt:'عملات تيك توك',mem:'العضويات',usdt:'USDT',af:'حسابات فري فاير',at:'حسابات تيك توك'};
 const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
 let {items,pay,ik=''}=JSON.parse($('#data').textContent);
+let rate='',qty=1;
 let auth,ref;
-function apply(d){items=d.items;pay=d.pay;ik=d.ik||'';render()}
+function apply(d){items=d.items;pay=d.pay;ik=d.ik||'';rate=d.rate||'';render()}
 try{
   firebase.initializeApp({
     apiKey:"AIzaSyCj0m6aKmgJJuGHCTohg_UrdqlIbCPbP1g",
@@ -128,21 +130,39 @@ try{
   auth=firebase.auth();
   ref=firebase.firestore().doc('store/data');
 }catch(e){console.error(e)}
+SEC.af=SEC.at='حسابات معروضة';
 const esc=t=>String(t??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 
 function card(i){
   const acc=i.s==='af'||i.s==='at';
-  const pic=acc?`<div class="pic">${i.img?`<img src="${esc(i.img)}" alt="صورة الحساب">`:(i.s==='af'?'🔥':'🎵')}</div>`:'';
+  const pic=acc?`<div class="pic">${i.img?`<img src="${esc(i.img)}" alt="صورة الحساب">`:'🎮'}</div>`:'';
   return `<article class="item ${acc?'acc':''}">${pic}<div><b>${esc(i.n)}</b>${i.x?`<small>${esc(i.x)}</small>`:''}<span class="price">${esc(i.p)}</span></div><button onclick="order(${i.id})">اطلب</button></article>`;
 }
+const num=v=>parseFloat(String(v).replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace('٫','.').replace(/[,٬\s]/g,''))||0;
+const total=()=>Math.round(qty*num(rate)*100)/100+' ج.س';
+function usdtItem(){return {id:0,s:'usdt',n:qty+' USDT',p:total()}}
+function calc(){
+  if(!(num(rate)>0))return '<p class="empty">سعر الـ USDT غير متوفر حالياً</p>';
+  return `<article class="item acc"><div><b>اختار الكمية</b><small>سعر الواحد: ${esc(num(rate))} ج.س</small></div>
+  <div style="display:flex;gap:10px;align-items:center" dir="ltr"><button aria-label="نقصان" onclick="setQty(qty-1)">−</button><input id="qty" aria-label="كمية USDT" inputmode="numeric" value="${qty}" style="text-align:center" oninput="setQty(this.value,true)" onblur="this.value=qty"><button aria-label="زيادة" onclick="setQty(qty+1)">＋</button></div>
+  <span class="price" id="total" style="text-align:center;font-size:22px">${total()}</span><button onclick="order(0)">اطلب</button></article>`;
+}
+function setQty(v,typing){
+  qty=Math.max(1,Math.floor(num(v)));
+  if(!typing)$('#qty').value=qty;
+  $('#total').textContent=total();
+}
 function render(){
-  $$('[data-s]').forEach(el=>el.innerHTML=items.filter(i=>i.s===el.dataset.s).map(card).join(''));
+  $$('[data-s]').forEach(el=>{
+    const k=el.dataset.s;
+    el.innerHTML=k==='usdt'?calc():items.filter(i=>i.s===k||(k==='af'&&i.s==='at')).map(card).join('')||(k==='of'?'<p class="empty">لا توجد عروض اليوم</p>':'');
+  });
   search();
 }
 function search(){
   const q=$('#q').value.trim().toLowerCase();
   $('#homeBody').hidden=!!q;
-  const found=q?items.filter(i=>(i.n+' '+SEC[i.s]+' '+(i.x||'')).toLowerCase().includes(q)):[];
+  const found=q?items.filter(i=>i.s!=='usdt'&&(i.n+' '+SEC[i.s]+' '+(i.x||'')).toLowerCase().includes(q)):[];
   $('#results').innerHTML=q?(found.map(card).join('')||'<p class="empty">ما لقينا عرض بالاسم ده، جرب كلمة تانية</p>'):'';
 }
 $('#q').oninput=search;
@@ -158,7 +178,7 @@ function close_(){$('#modal').classList.remove('on');$('#sheet').innerHTML=''}
 $('#modal').onclick=e=>{if(e.target.id==='modal')close_()};
 
 function order(id){
-  const i=items.find(x=>x.id===id);
+  const i=id===0?usdtItem():items.find(x=>x.id===id);
   const label=i.s==='usdt'?'ID أو عنوان محفظتك (مع اسم الشبكة)':'الـ ID بتاعك';
   open_(`<h2>${esc(i.n)}</h2><span class="price">${esc(i.p)}</span><label>${label}<input id="uid" dir="ltr" autocomplete="off"></label>${pay.map((a,n)=>`<div class="row"><b>${esc(a.m)}</b><div>رقم الحساب: <bdi>${esc(a.no)}</bdi></div><div>الاسم: ${esc(a.name)}</div><button class="ghost" onclick="copyNo(this,${n})">نسخ رقم الحساب</button></div>`).join('')}<label>دفعت عبر<select id="pm">${pay.map((a,n)=>`<option value="${n}">${esc(a.m)}</option>`).join('')}</select></label><label>ارفع إشعار الدفع<input id="rcpt" type="file" accept="image/*" onchange="preview()"></label><img id="prev" alt="صورة الإشعار" hidden style="max-width:100%;max-height:220px;border-radius:14px"><small id="err" role="alert"></small><button id="ok" onclick="send(${id})">تأكيد واتساب</button>${ik?'':`<p><small>١. دوس "تأكيد واتساب" لإرسال الطلب. ٢. في المحادثة أرفق صورة الإشعار.</small></p><button class="ghost" onclick="shareRcpt(${id})">مشاركة الإشعار مع الطلب</button><p><small>في المشاركة اختار واتساب ثم محادثة <bdi>+${PHONE}</bdi></small></p>`}<button class="ghost" onclick="close_()">إلغاء</button>`);
   $('#uid').focus();
@@ -174,7 +194,7 @@ function preview(){
   if(f)p.src=URL.createObjectURL(f);
 }
 function orderText(id){
-  const i=items.find(x=>x.id===id),uid=$('#uid').value.trim(),f=$('#rcpt').files[0];
+  const i=id===0?usdtItem():items.find(x=>x.id===id),uid=$('#uid').value.trim(),f=$('#rcpt').files[0];
   if(!uid){$('#err').textContent='اكتب الـ ID أول';return}
   if(!f){$('#err').textContent='ارفع صورة إشعار الدفع أول';return}
   return `طلب جديد من KROOS STORE\nالقسم: ${SEC[i.s]}\nالعرض: ${i.n}${i.x?' - '+i.x:''}\nالسعر: ${i.p}\nID: ${uid}\nطريقة الدفع: ${pay[$('#pm').value].m}`;
@@ -218,6 +238,18 @@ function shareRcpt(id){
   navigator.share({files,text}).catch(e=>{if(e.name!=='AbortError')no()});
 }
 
+async function gsign(){
+  if(!auth)return alert('الاتصال ما شغال، حدّث الصفحة');
+  const u=auth.currentUser;
+  if(u&&u.uid!==ADMIN){if(confirm('تسجيل خروج؟'))auth.signOut();return}
+  try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider())}
+  catch(e){if(!/popup-closed|cancelled/.test(e.code))alert('الدخول فشل، افتح المتجر في Chrome وجرب تاني\n'+(e.code||e.message))}
+}
+async function users(){
+  const el=$('#count');el.textContent='...';
+  try{el.textContent=(await firebase.firestore().collection('users').get()).size}
+  catch(e){el.textContent='خطأ: '+(e.code||e.message)}
+}
 function login(){
   if(auth&&auth.currentUser&&auth.currentUser.uid===ADMIN)return enter();
   open_(`<h2>لوحة التحكم</h2><input id="em" type="email" dir="ltr" placeholder="الإيميل"><input id="pw" type="password" dir="ltr" placeholder="كلمة السر"><small id="err" role="alert"></small><button onclick="signIn()">دخول</button><button class="ghost" onclick="close_()">إلغاء</button>`);
@@ -235,24 +267,25 @@ async function signIn(){
 async function enter(){
   try{
     const d=await ref.get({source:'server'});
-    if(d.exists)apply(d.data());else await ref.set({ik,pay,items});
+    if(d.exists)apply(d.data());else await ref.set({ik,pay,items,rate});
     admin();
   }catch(e){alert('ما قدرنا نحمّل البيانات: '+(e.code||e.message))}
 }
 function logout(){auth.signOut();close_()}
 function save(){
   render();
-  ref.set({ik,pay,items}).catch(e=>alert('الحفظ فشل: '+(e.code||e.message)+'\nلو أضفت صور، استخدم صور أقل'));
+  ref.set({ik,pay,items,rate}).catch(e=>alert('الحفظ فشل: '+(e.code||e.message)+'\nلو أضفت صور، استخدم صور أقل'));
 }
 function admin(sec='of'){
   const acc=sec==='af'||sec==='at';
-  const rows=items.filter(i=>i.s===sec).map(i=>`<div class="row">
+  const rows=items.filter(i=>i.s===sec||(sec==='af'&&i.s==='at')).map(i=>`<div class="row">
     <input aria-label="الاسم" value="${esc(i.n)}" onchange="edit(${i.id},'n',this.value)">
     <input aria-label="السعر" value="${esc(i.p)}" onchange="edit(${i.id},'p',this.value)">
     ${acc?`<input aria-label="التفاصيل" placeholder="المستوى أو عدد المتابعين" value="${esc(i.x)}" onchange="edit(${i.id},'x',this.value)"><label>صورة الحساب<input type="file" accept="image/*" onchange="photo(${i.id},this.files[0])"></label>`:''}
     <button class="ghost" onclick="del(${i.id},'${sec}')">حذف</button></div>`).join('');
-  open_(`<h2>لوحة التحكم</h2><select aria-label="القسم" onchange="admin(this.value)">${Object.entries(SEC).map(([k,v])=>`<option value="${k}" ${k===sec?'selected':''}>${v}</option>`).join('')}</select><label>مفتاح imgbb (لرفع الإشعارات)<input dir="ltr" value="${esc(ik)}" onchange="ik=this.value.trim();save()"></label>${pay.map((a,n)=>`<div class="row"><b>حساب الدفع ${n+1}</b>${[['m','طريقة الدفع'],['no','رقم الحساب'],['name','اسم صاحب الحساب']].map(([k,l])=>`<label>${l}<input value="${esc(a[k])}" onchange="pay[${n}].${k}=this.value;save()"></label>`).join('')}</div>`).join('')}${rows||'<p class="empty">القسم فاضي، أضف أول عرض</p>'}
-  <button onclick="add('${sec}')">＋ إضافة عرض</button><button class="ghost" onclick="logout()">تسجيل خروج</button><button class="ghost" onclick="close_()">إغلاق</button>`);
+  open_(`<h2>لوحة التحكم</h2><div class="row"><b>👥 المستخدمين المسجلين: <span id="count">...</span></b></div><select aria-label="القسم" onchange="admin(this.value)">${Object.entries(SEC).filter(([k])=>k!=='at').map(([k,v])=>`<option value="${k}" ${k===sec?'selected':''}>${v}</option>`).join('')}</select><label>مفتاح imgbb (لرفع الإشعارات)<input dir="ltr" value="${esc(ik)}" onchange="ik=this.value.trim();save()"></label>${pay.map((a,n)=>`<div class="row"><b>حساب الدفع ${n+1}</b>${[['m','طريقة الدفع'],['no','رقم الحساب'],['name','اسم صاحب الحساب']].map(([k,l])=>`<label>${l}<input value="${esc(a[k])}" onchange="pay[${n}].${k}=this.value;save()"></label>`).join('')}</div>`).join('')}${sec==='usdt'?`<label>سعر 1 USDT بالجنيه<input inputmode="decimal" value="${esc(rate)}" onchange="rate=this.value.trim();save()"></label>`:`${rows||'<p class="empty">القسم فاضي، أضف أول عرض</p>'}
+  <button onclick="add('${sec}')">＋ إضافة عرض</button>`}<button class="ghost" onclick="logout()">تسجيل خروج</button><button class="ghost" onclick="close_()">إغلاق</button>`);
+  users();
 }
 function edit(id,k,v){const i=items.find(x=>x.id===id);if(i){i[k]=v;save()}}
 function add(s){items.push({id:Date.now(),s,n:'عرض جديد',p:'0 ج.س',x:''});save();admin(s)}
@@ -270,6 +303,11 @@ function photo(id,file){
   img.src=url;
 }
 render();
+if(auth)auth.onAuthStateChanged(u=>{
+  const me=u&&u.uid!==ADMIN;
+  $('#gbtn').textContent=me?'مرحباً '+(u.displayName||u.email)+' · خروج':'تسجيل الدخول بحساب Google';
+  if(me)firebase.firestore().doc('users/'+u.uid).set({name:u.displayName||'',email:u.email||'',at:Date.now()},{merge:true}).catch(e=>console.error(e));
+});
 if(ref)ref.onSnapshot(d=>{if(d.exists)apply(d.data())},e=>console.error(e));
 </script>
 </body>
